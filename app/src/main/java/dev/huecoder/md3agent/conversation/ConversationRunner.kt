@@ -74,6 +74,8 @@ import dev.huecoder.md3agent.data.memory.MemoryStore
 import dev.huecoder.md3agent.skills.Skill
 import dev.huecoder.md3agent.skills.SkillStore
 import dev.huecoder.md3agent.tools.UseSkillTool
+import dev.huecoder.md3agent.data.settings.VirtualComputerProvider
+import dev.huecoder.md3agent.tools.system.VirtualComputerTool
 
 class ConversationRunner(
     private val chats: ChatRepository,
@@ -225,7 +227,7 @@ class ConversationRunner(
         val current = settings.current()
         val model = resolveModel(chatId, current) ?: throw IllegalStateException(NO_MODEL_SELECTED)
         val agent = current.agents.forChat(chats.chat(chatId)?.agentId)
-        val toolSettings = agent.tools(current.tools)
+        val toolSettings = toolSettingsFor(current, agent)
         tools.awaitReady()
         val info = catalog.infoLoaded(model.provider.id, model.modelId)
         val history = Compaction.effective(chats.history(chatId))
@@ -287,7 +289,7 @@ class ConversationRunner(
         val current = settings.current()
         val model = resolveModel(chatId, current) ?: return chats.save(errorMessage(chatId, NO_MODEL_SELECTED))
         val agent = current.agents.forChat(chats.chat(chatId)?.agentId)
-        val toolSettings = agent.tools(current.tools)
+        val toolSettings = toolSettingsFor(current, agent)
         val self = currentCoroutineContext()[Job]
         try {
             var failedRound = if (resuming) chats.history(chatId).lastOrNull()?.takeIf(::isFailedRound) else null
@@ -323,8 +325,19 @@ class ConversationRunner(
 
     private fun isFailedRound(message: MessageEntity) = message.role == MessageRole.ASSISTANT && message.status == MessageStatus.ERROR
 
+    private fun toolSettingsFor(current: AppSettings, agent: AgentProfile): ToolSettings {
+        val base = agent.tools(current.tools)
+        val vm = current.virtualComputer.forAgent(agent.id)
+        val enabled = vm.workEnabled && vm.provider != VirtualComputerProvider.NONE && vm.apiKey.isNotBlank()
+        return base.withPermission(
+            VirtualComputerTool.NAME,
+            if (enabled) ToolPermission.AUTO else ToolPermission.OFF,
+        )
+    }
+
     private suspend fun retryPlan(failure: Exception, attempt: Int): ReplyRetry.Plan? =
-        ReplyRetry.plan(failure, attempt)?.takeIf { settings.current().chat.autoRetry }
+        ReplyRetry.overloadedPlan(failure, attempt)
+            ?: ReplyRetry.plan(failure, attempt)?.takeIf { settings.current().chat.autoRetry }
 
     private suspend fun waitBeforeRetry(chatId: String, failed: RoundOutcome.Failed, attempt: Int, plan: ReplyRetry.Plan) {
         publish(chatId, failed.draft.copy(retry = RetryWait(attempt, plan.limit, clock() + plan.delayMs, failed.error)))
@@ -388,7 +401,7 @@ class ConversationRunner(
         val current = settings.current()
         val model = resolveModel(chatId, current) ?: return null
         val agent = current.agents.forChat(chats.chat(chatId)?.agentId)
-        val toolSettings = agent.tools(current.tools)
+        val toolSettings = toolSettingsFor(current, agent)
         tools.awaitReady()
         val info = catalog.infoLoaded(model.provider.id, model.modelId)
         return PromptPreview(buildTurns(agent, toolSettings, chats.history(chatId), continuing = "", family = info.family), toolSpecsFor(info, toolSettings))

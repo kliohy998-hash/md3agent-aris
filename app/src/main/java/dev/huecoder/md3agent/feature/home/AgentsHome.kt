@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -31,10 +32,12 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Add
 import com.composables.icons.materialsymbols.rounded.Chevron_right
+import com.composables.icons.materialsymbols.rounded.Info
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.conversation.ChatActivity
 import dev.huecoder.md3agent.data.settings.AgentProfile
 import dev.huecoder.md3agent.data.settings.AgentSettings
+import dev.huecoder.md3agent.feature.chat.AgentPanelSheet
 import dev.huecoder.md3agent.feature.main.MainNavBarClearance
 import dev.huecoder.md3agent.feature.main.MainTab
 import dev.huecoder.md3agent.feature.main.ScrollToTopOnReselect
@@ -51,8 +54,12 @@ fun AgentsList(
     contentPadding: PaddingValues,
     onOpenAgent: (String) -> Unit,
     onNewAgent: () -> Unit,
+    onOpenVirtualComputer: (String) -> Unit = {},
+    onEditAgent: (String) -> Unit = {},
+    onPickModelForAgent: (String) -> Unit = {},
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    var panelAgentId by rememberSaveable { mutableStateOf<String?>(null) }
     val agents = state.agents.agents.filter { agent ->
         query.isBlank() || agent.name.contains(query, ignoreCase = true)
     }
@@ -104,7 +111,14 @@ fun AgentsList(
                 supportingContent = {
                     Text(parts.joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 },
-                trailingContent = { Icon(MaterialSymbols.Rounded.Chevron_right, contentDescription = null) },
+                trailingContent = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { panelAgentId = agent.id }) {
+                            Icon(MaterialSymbols.Rounded.Info, contentDescription = stringResource(R.string.aris_agent_info))
+                        }
+                        Icon(MaterialSymbols.Rounded.Chevron_right, contentDescription = null)
+                    }
+                },
             ) { Text(agent.name, style = MaterialTheme.typography.titleMediumEmphasized) }
         }
         item(key = "add-agent") {
@@ -120,6 +134,22 @@ fun AgentsList(
                     )
                 },
             ) { Text(stringResource(R.string.agents_add), style = MaterialTheme.typography.titleMediumEmphasized) }
+        }
+    }
+    panelAgentId?.let { panelId ->
+        val panelAgent = state.agents.agents.firstOrNull { it.id == panelId }
+        if (panelAgent != null) {
+            AgentPanelSheet(
+                agentName = panelAgent.name,
+                modelText = state.defaultSelection?.modelId,
+                prompt = panelAgent.systemPromptTemplate,
+                vmConfig = state.virtualComputer.forAgent(panelAgent.id),
+                onDismiss = { panelAgentId = null },
+                onOpenVirtualComputer = { panelAgentId = null; onOpenVirtualComputer(panelAgent.id) },
+                onEditAgent = { panelAgentId = null; onEditAgent(panelAgent.id) },
+                onPickModel = { panelAgentId = null; onPickModelForAgent(panelAgent.id) },
+                onOpenConversation = { panelAgentId = null; onOpenAgent(panelAgent.id) },
+            )
         }
     }
 }

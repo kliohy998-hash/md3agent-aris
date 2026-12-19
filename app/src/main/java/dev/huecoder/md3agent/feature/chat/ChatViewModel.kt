@@ -45,6 +45,7 @@ import dev.huecoder.md3agent.data.settings.SettingsRepository
 import dev.huecoder.md3agent.data.settings.SpeakReplies
 import dev.huecoder.md3agent.data.settings.TypingStyle
 import dev.huecoder.md3agent.data.settings.VoiceSettings
+import dev.huecoder.md3agent.data.settings.VirtualComputerAgentConfig
 import dev.huecoder.md3agent.ui.text.UiText
 import dev.huecoder.md3agent.voice.ReplySpeaker
 import dev.huecoder.md3agent.voice.SpeechSynthesizer
@@ -73,6 +74,8 @@ data class ChatUiState(
     val title: UiText = NEW_CHAT_TITLE,
     val agentId: String? = null,
     val agentName: String = AgentProfile.DEFAULT_AGENT_NAME,
+    val agentSystemPrompt: String = "",
+    val virtualComputer: VirtualComputerAgentConfig = VirtualComputerAgentConfig(),
     val modelId: String? = null,
     val selection: ModelSelection? = null,
     val modelFamily: ModelFamily? = null,
@@ -164,13 +167,13 @@ class ChatViewModel(
             if (id == null) {
                 combine(appSettings, pendingSelection, pendingAgentId) { current, chosen, chosenAgentId ->
                     val agent = current.agents.resolve(chosenAgentId)
-                    ChatUiState(agentId = agent.id, agentName = agent.name).withChatSettings(current.chat).withSelection(chosen ?: current.activeSelection, current.chat)
+                    ChatUiState(agentId = agent.id, agentName = agent.name, agentSystemPrompt = agent.systemPromptTemplate, virtualComputer = current.virtualComputer.forAgent(agent.id)).withChatSettings(current.chat).withSelection(chosen ?: current.activeSelection, current.chat)
                 }
             } else {
                 combine(chats.observeChat(id), chats.observeBranch(id), runner.drafts, appSettings, pendingFocus) { chat, branch, drafts, current, focus ->
                     val agent = current.agents.forChat(chat?.agentId)
                     buildState(id, chat, branch, drafts[id], focus)
-                        .copy(agentId = agent.id, agentName = agent.name)
+                        .copy(agentId = agent.id, agentName = agent.name, agentSystemPrompt = agent.systemPromptTemplate, virtualComputer = current.virtualComputer.forAgent(agent.id))
                         .withChatSettings(current.chat)
                         .copy(canSpeak = current.voice.hasProviders)
                         .withSelection(chat?.selection ?: current.activeSelection, current.chat)

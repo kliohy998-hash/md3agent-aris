@@ -61,6 +61,7 @@ fun MainScreen(
     onOpenFolder: (LibraryRoot) -> Unit,
     onOpenMedia: () -> Unit,
     onOpenCollection: (ChatFilter) -> Unit,
+    onOpenVirtualComputer: (agentId: String) -> Unit = {},
     settingsDestinations: SettingsDestinations,
 ) {
     val container = (LocalContext.current.applicationContext as App).container
@@ -132,6 +133,7 @@ fun MainScreen(
                             onOpenSettings = { open(MainTab.SETTINGS) },
                             onOpenDrawer = { scope.launch { drawerState.open() } },
                             onEditAgent = settingsDestinations.editAgent,
+                            onOpenVirtualComputer = onOpenVirtualComputer,
                             onOpenMemory = settingsDestinations.memory,
                             onOpenReminders = settingsDestinations.reminders,
                         )

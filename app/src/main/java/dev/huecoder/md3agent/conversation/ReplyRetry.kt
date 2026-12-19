@@ -7,6 +7,9 @@ object ReplyRetry {
     data class Plan(val delayMs: Long, val limit: Int)
 
     const val MAX_ATTEMPTS = 10
+    const val MAX_ATTEMPTS_OVERLOADED = 3
+    private const val HTTP_TOO_MANY_REQUESTS = 429
+    private const val HTTP_SERVICE_UNAVAILABLE = 503
     const val MAX_ATTEMPTS_MALFORMED = 3
     private const val FIRST_DELAY_MS = 2_000L
     private const val MAX_DELAY_MS = 60_000L
@@ -23,6 +26,26 @@ object ReplyRetry {
         if (limit == 0 || attempt !in 1..limit) return null
         return Plan(delayMs(attempt), limit)
     }
+
+    fun isOverloaded(failure: Throwable): Boolean = when (failure) {
+        is ProviderException.Http -> when (failure.code) {
+            HTTP_SERVICE_UNAVAILABLE, HTTP_TOO_MANY_REQUESTS -> true
+            IN_STREAM_ERROR -> failure.message.orEmpty().let { text ->
+                QUOTA_MARKERS.none { text.contains(it, ignoreCase = true) } &&
+                    (TRANSIENT_MARKERS.any { text.contains(it, ignoreCase = true) } ||
+                        text.contains("high demand", ignoreCase = true))
+            }
+            else -> false
+        }
+        else -> false
+    }
+
+    fun overloadedPlan(failure: Throwable, attempt: Int): Plan? =
+        if (isOverloaded(failure) && attempt in 1..MAX_ATTEMPTS_OVERLOADED) {
+            Plan(delayMs(attempt), MAX_ATTEMPTS_OVERLOADED)
+        } else {
+            null
+        }
 
     fun delayMs(attempt: Int): Long =
         (FIRST_DELAY_MS shl (attempt - 1).coerceIn(0, MAX_DOUBLINGS)).coerceAtMost(MAX_DELAY_MS)

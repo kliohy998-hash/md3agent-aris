@@ -80,6 +80,8 @@ import dev.huecoder.md3agent.skills.SkillStore
 import dev.huecoder.md3agent.tools.system.RunCommandTool
 import dev.huecoder.md3agent.tools.system.StopCommandTool
 import dev.huecoder.md3agent.tools.system.RunPythonTool
+import dev.huecoder.md3agent.tools.system.VirtualComputerTool
+import dev.huecoder.md3agent.data.virtualcomputer.VirtualComputerClient
 import dev.huecoder.md3agent.system.health.DeviceHealth
 import dev.huecoder.md3agent.system.health.NetworkWatch
 import dev.huecoder.md3agent.system.health.WorkKeepAlive
@@ -233,6 +235,7 @@ class AppContainer(context: Context) {
             RunCommandTool(shellAccess),
             StopCommandTool(),
             RunPythonTool(python, shellAccess.workspace, phoneControl),
+            VirtualComputerTool(settings, chats, VirtualComputerClient(httpClients)),
             ListFilesTool(deviceFiles),
             ReadFileTool(deviceFiles, attachments),
             WriteFileTool(deviceFiles, fileHistory),

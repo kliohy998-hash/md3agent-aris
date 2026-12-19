@@ -36,6 +36,7 @@ import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Delete
 import com.composables.icons.materialsymbols.rounded.Delete_sweep
 import com.composables.icons.materialsymbols.rounded.Edit
+import com.composables.icons.materialsymbols.rounded.Info
 import com.composables.icons.materialsymbols.rounded.More_vert
 import com.composables.icons.materialsymbols.rounded.Palette
 import com.composables.icons.materialsymbols.rounded.Smart_toy
@@ -63,6 +64,7 @@ class ChatMenuActions(
     val delete: () -> Unit,
     val toggleIncognito: (() -> Unit)? = null,
     val clearConversation: () -> Unit = {},
+    val openAgent: () -> Unit = {},
 ) {
     companion object {
         val None = ChatMenuActions({}, {}, {}, {}, {})
@@ -79,6 +81,7 @@ fun ChatTopBar(
     onRename: (String) -> Unit,
     onDelete: () -> Unit,
     onClearConversation: () -> Unit = {},
+    onOpenAgent: () -> Unit = {},
     onLookChange: (ChatLook) -> Unit,
     modifier: Modifier = Modifier,
     onToggleIncognito: (() -> Unit)? = null,
@@ -91,6 +94,7 @@ fun ChatTopBar(
         look = { dialog = ChatDialog.LOOK },
         delete = { dialog = ChatDialog.DELETE },
         clearConversation = { dialog = ChatDialog.CLEAR },
+        openAgent = onOpenAgent,
         toggleIncognito = onToggleIncognito,
     )
     when (state.header) {
@@ -101,6 +105,7 @@ fun ChatTopBar(
             onBack = onBack,
             actions = actions,
             modifier = modifier,
+            onOpenAgent = onOpenAgent,
         )
         ChatHeaderStyle.CLASSIC -> ClassicChatBar(title, state, onBack, actions, modifier)
     }
@@ -148,7 +153,7 @@ internal fun ClassicChatBar(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (state.incognito) IncognitoMark()
                 if (state.isStarted) {
-                    StartedChatTitle(title, state.look, onOpenLook = actions.look, onRename = actions.rename)
+                    StartedChatTitle(title, state.look, onOpenLook = actions.look, onRename = actions.rename, onOpenAgent = actions.openAgent)
                 } else {
                     Text(title, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -184,14 +189,14 @@ internal fun ClassicChatBar(
 }
 
 @Composable
-private fun StartedChatTitle(title: String, look: ChatLook, onOpenLook: () -> Unit, onRename: () -> Unit) {
+private fun StartedChatTitle(title: String, look: ChatLook, onOpenLook: () -> Unit, onRename: () -> Unit, onOpenAgent: () -> Unit = {}) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         ChatBadge(
             look,
             size = BADGE_SIZE,
             modifier = Modifier.clip(look.badgeShape()).clickable(onClickLabel = stringResource(R.string.chat_look_title), onClick = onOpenLook),
         )
-        Text(title, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.renameOnLongPress(onRename))
+        Text(title, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.renameOnLongPress(onRename, onClick = onOpenAgent))
     }
 }
 
@@ -244,6 +249,22 @@ internal fun ColumnScope.ChatMenuItems(state: ChatUiState, actions: ChatMenuActi
         },
         leadingIcon = { Icon(MaterialSymbols.Rounded.Smart_toy, contentDescription = null) },
         onClick = { dismiss(); actions.pickModel() },
+    )
+    DropdownMenuItem(
+        text = {
+            Column {
+                Text(stringResource(R.string.aris_agent_panel))
+                Text(
+                    state.agentName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+        leadingIcon = { Icon(MaterialSymbols.Rounded.Info, contentDescription = null) },
+        onClick = { dismiss(); actions.openAgent() },
     )
     DropdownMenuItem(
         text = { Text(stringResource(R.string.home_rename)) },

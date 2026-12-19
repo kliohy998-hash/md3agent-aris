@@ -19,6 +19,9 @@ data object AgentsRoute
 data class AgentEditorRoute(val agentId: String? = null)
 
 @Serializable
+data class VirtualComputerRoute(val agentId: String? = null)
+
+@Serializable
 data object NetworkSettingsRoute
 
 @Serializable

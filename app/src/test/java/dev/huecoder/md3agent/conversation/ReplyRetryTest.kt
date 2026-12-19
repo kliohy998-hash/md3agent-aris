@@ -3,6 +3,7 @@ package dev.huecoder.md3agent.conversation
 import dev.huecoder.md3agent.llm.ProviderException
 import dev.huecoder.md3agent.net.NetworkFailureKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -76,5 +77,27 @@ class ReplyRetryTest {
     @Test
     fun `attempts outside the range have no plan`() {
         assertNull(ReplyRetry.plan(network(NetworkFailureKind.DROPPED), 0))
+    }
+
+    @Test
+    fun `overloaded 503 and 429 get three automatic attempts`() {
+        listOf(503, 429).forEach { code ->
+            assertTrue("HTTP $code", ReplyRetry.isOverloaded(http(code)))
+            assertNotNull("HTTP $code attempt 1", ReplyRetry.overloadedPlan(http(code), 1))
+            assertNotNull("HTTP $code attempt 3", ReplyRetry.overloadedPlan(http(code), 3))
+            assertEquals(3, ReplyRetry.overloadedPlan(http(code), 1)?.limit)
+            assertNull("HTTP $code attempt 4", ReplyRetry.overloadedPlan(http(code), 4))
+            assertNull("HTTP $code attempt 0", ReplyRetry.overloadedPlan(http(code), 0))
+        }
+    }
+
+    @Test
+    fun `overload plan leaves the generic plan unchanged`() {
+        // 429 fora do overload continua sem retry genérico (quota/rejeição), e 503 genérico segue em 500..599.
+        assertNull(ReplyRetry.plan(http(429), 1))
+        assertFalse(ReplyRetry.isOverloaded(http(500)))
+        assertNull(ReplyRetry.overloadedPlan(http(500), 1))
+        assertTrue(ReplyRetry.isOverloaded(http(0, "This model is currently experiencing high demand")))
+        assertFalse(ReplyRetry.isOverloaded(http(0, "high demand but quota exceeded")))
     }
 }

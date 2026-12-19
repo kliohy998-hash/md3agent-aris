@@ -80,7 +80,7 @@ sealed interface ReplyPart {
 
     data class Diagram(val spec: DiagramSpec) : ReplyPart
 
-    data class Error(val text: UiText) : ReplyPart
+    data class Error(val text: UiText, val canRetry: Boolean = false) : ReplyPart
 }
 
 sealed interface WorkStep {
@@ -97,6 +97,7 @@ data class ReplyEnd(
 
 object ChatTimeline {
     private const val PAGE_TURNS = 20
+    private val OVERLOADED_CODE = Regex("""HTTP\s+(503|429)\b""")
     private val json = Json { ignoreUnknownKeys = true }
 
     fun itemFor(messageId: String, messages: List<MessageEntity>, items: List<ChatItem>): String? {
@@ -189,7 +190,7 @@ object ChatTimeline {
             }
             when {
                 isLive -> Unit
-                row.status == MessageStatus.ERROR -> add(ReplyPart.Error(errorText(row.errorText)))
+                row.status == MessageStatus.ERROR -> add(ReplyPart.Error(errorText(row.errorText), canRetry = overloadedText(row.errorText) != null))
                 row.status == MessageStatus.COMPLETE && content.isBlank() && calls.isEmpty() && generated.isEmpty() -> add(ReplyPart.Error(UiText.Resource(R.string.chat_error_empty_response)))
             }
         }
@@ -207,7 +208,18 @@ object ChatTimeline {
         }
     }
 
+    private fun overloadedText(stored: String?): UiText? {
+        if (stored.isNullOrBlank()) return null
+        val code = OVERLOADED_CODE.find(stored)?.groupValues?.getOrNull(1)
+        if (code != null) return UiText.Resource(R.string.chat_error_overloaded, listOf(code))
+        val lower = stored.lowercase()
+        val quota = listOf("quota", "billing", "credit", "insufficient", "rate limit", "too many requests").any { it in lower }
+        val busy = listOf("high demand", "overloaded").any { it in lower }
+        return if (busy && !quota) UiText.Resource(R.string.chat_error_overloaded_generic) else null
+    }
+
     private fun errorText(stored: String?): UiText {
+        overloadedText(stored)?.let { return it }
         val network = stored?.let(ReplyErrors::decodeNetwork)
         return when {
             network != null -> UiText.Resource(network.kind.message, listOf(network.detail))

@@ -61,6 +61,7 @@ fun HomeScreen(
     onBack: () -> Unit = {},
     onOpenDrawer: () -> Unit = {},
     onEditAgent: (String?) -> Unit = {},
+    onOpenVirtualComputer: (agentId: String) -> Unit = {},
     onOpenMemory: () -> Unit = {},
     onOpenReminders: () -> Unit = {},
 ) {
@@ -164,6 +165,12 @@ fun HomeScreen(
                             onOpenAgentChat(tappedId, latest?.id)
                         },
                         onNewAgent = { onEditAgent(null) },
+                        onOpenVirtualComputer = onOpenVirtualComputer,
+                        onEditAgent = { onEditAgent(it) },
+                        onPickModelForAgent = { pickedAgentId ->
+                            viewModel.selectDefaultAgent(pickedAgentId)
+                            pickingModel = true
+                        },
                     )
                 }
                 !state.hasChats -> EmptyChats(Modifier.padding(padding))

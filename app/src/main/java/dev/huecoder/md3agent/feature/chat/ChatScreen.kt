@@ -113,6 +113,8 @@ fun ChatScreen(
     onOpenFolder: (LibraryLocation) -> Unit,
     focusMessageId: String? = null,
     agentId: String? = null,
+    onOpenVirtualComputer: (agentId: String) -> Unit = {},
+    onEditAgent: (agentId: String) -> Unit = {},
 ) {
     var incognito by rememberSaveable { mutableStateOf(false) }
     val viewModel = appViewModel(key = "chat-$chatId-$agentId-$incognito") { container ->
@@ -141,6 +143,7 @@ fun ChatScreen(
         viewModel.saveDraft(text)
     }
     var pickingModel by rememberSaveable { mutableStateOf(false) }
+    var showingAgentPanel by rememberSaveable { mutableStateOf(false) }
     var reverting by rememberSaveable { mutableStateOf(false) }
     var sendCount by remember { mutableIntStateOf(0) }
     var revertingTo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -269,6 +272,22 @@ fun ChatScreen(
         )
     }
 
+    if (showingAgentPanel) {
+        val panelAgentId = state.agentId
+        AgentPanelSheet(
+            agentName = state.agentName,
+            modelText = listOfNotNull(state.modelName, state.selection?.providerId).joinToString(" · ").ifBlank { null },
+            prompt = state.agentSystemPrompt,
+            vmConfig = state.virtualComputer,
+            look = state.look,
+            onDismiss = { showingAgentPanel = false },
+            onOpenVirtualComputer = { showingAgentPanel = false; panelAgentId?.let(onOpenVirtualComputer) },
+            onEditAgent = { showingAgentPanel = false; panelAgentId?.let(onEditAgent) },
+            onPickModel = { showingAgentPanel = false; pickingModel = true },
+            onClearConversation = { if (!state.incognito) viewModel.clearConversation() }.takeIf { state.isStarted && !state.incognito },
+        )
+    }
+
     val contextMeter = state.context
     if (showingContext && contextMeter != null) {
         ContextSheet(contextMeter, load = viewModel::contextBreakdown, onChangeLimit = viewModel::setContextWindow, onDismiss = { showingContext = false })
@@ -299,6 +318,7 @@ fun ChatScreen(
                             onRename = viewModel::rename,
                             onDelete = { if (state.incognito) onBack() else { viewModel.delete(); onBack() } },
                             onClearConversation = { if (!state.incognito) viewModel.clearConversation() },
+                            onOpenAgent = { showingAgentPanel = true },
                             onLookChange = viewModel::setLook,
                             modifier = barModifier,
                         )

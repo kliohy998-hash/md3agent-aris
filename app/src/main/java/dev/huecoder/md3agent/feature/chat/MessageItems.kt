@@ -187,7 +187,11 @@ fun AssistantReply(
                     is ReplyPart.Media -> MediaGallery(part.attachments)
                     is ReplyPart.Chart -> ChartCard(part.spec)
                     is ReplyPart.Diagram -> DiagramCard(part.spec)
-                    is ReplyPart.Error -> ErrorNotice(part.text.asString(), onContinue = onContinue.takeIf { reply.end?.isLatest == true })
+                    is ReplyPart.Error -> ErrorNotice(
+                        part.text.asString(),
+                        onContinue = onContinue.takeIf { reply.end?.isLatest == true },
+                        onRetry = onRegenerate.takeIf { part.canRetry && reply.end?.isLatest == true },
+                    )
                 }
             }
         }
@@ -305,24 +309,34 @@ private fun secondsLeft(notice: RetryNotice): Int =
     ceil((notice.resumesAt - System.currentTimeMillis()).coerceAtLeast(0) / MILLIS_PER_SECOND).toInt()
 
 @Composable
-private fun ErrorNotice(text: String, onContinue: (() -> Unit)?) {
+private fun ErrorNotice(text: String, onContinue: (() -> Unit)?, onRetry: (() -> Unit)? = null) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
     ) {
-        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = if (onContinue == null) 14.dp else 6.dp)) {
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = if (onContinue == null && onRetry == null) 14.dp else 6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
                 Icon(MaterialSymbols.Rounded.Error, contentDescription = null, modifier = Modifier.size(20.dp))
                 Text(text, style = MaterialTheme.typography.bodyMedium)
             }
-            if (onContinue != null) {
-                TextButton(
-                    onClick = onContinue,
-                    shapes = ButtonDefaults.shapes(),
-                    colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
-                    modifier = Modifier.align(Alignment.End),
-                ) { Text(stringResource(R.string.chat_error_continue)) }
+            if (onRetry != null || onContinue != null) {
+                Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (onRetry != null) {
+                        TextButton(
+                            onClick = onRetry,
+                            shapes = ButtonDefaults.shapes(),
+                            colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+                        ) { Text(stringResource(R.string.chat_retry_again)) }
+                    }
+                    if (onContinue != null) {
+                        TextButton(
+                            onClick = onContinue,
+                            shapes = ButtonDefaults.shapes(),
+                            colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+                        ) { Text(stringResource(R.string.chat_error_continue)) }
+                    }
+                }
             }
         }
     }

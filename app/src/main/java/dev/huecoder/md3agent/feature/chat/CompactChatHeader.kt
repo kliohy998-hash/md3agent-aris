@@ -62,10 +62,11 @@ internal fun CompactChatHeader(
     onBack: () -> Unit,
     actions: ChatMenuActions,
     modifier: Modifier = Modifier,
+    onOpenAgent: () -> Unit = {},
 ) {
     Box(modifier.fillMaxWidth().headerFade(MaterialTheme.colorScheme.background)) {
         HeaderDecorationLayer(state.decoration, Modifier.matchParentSize())
-        CompactHeaderRow(title, state, topInset, onBack, actions)
+        CompactHeaderRow(title, state, topInset, onBack, actions, onOpenAgent)
     }
 }
 
@@ -76,6 +77,7 @@ private fun CompactHeaderRow(
     topInset: Dp,
     onBack: () -> Unit,
     actions: ChatMenuActions,
+    onOpenAgent: () -> Unit = {},
 ) {
     Row(
         Modifier
@@ -98,10 +100,10 @@ private fun CompactHeaderRow(
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false).then(if (state.isStarted) Modifier.renameOnLongPress(actions.rename) else Modifier),
+                    modifier = Modifier.weight(1f, fill = false).then(if (state.isStarted) Modifier.renameOnLongPress(actions.rename, onClick = onOpenAgent) else Modifier),
                 )
             }
-            HeaderSubtitle(state, onPickModel = actions.pickModel, onOpenContext = actions.openContext)
+            HeaderSubtitle(state, onPickModel = actions.pickModel, onOpenContext = actions.openContext, onOpenAgent = onOpenAgent)
         }
         val toggleIncognito = actions.toggleIncognito
         when {
@@ -145,7 +147,7 @@ private val INCOGNITO_MARK_SIZE = 18.dp
 private val INCOGNITO_MARK_GAP = 6.dp
 
 @Composable
-private fun HeaderSubtitle(state: ChatUiState, onPickModel: () -> Unit, onOpenContext: () -> Unit) {
+private fun HeaderSubtitle(state: ChatUiState, onPickModel: () -> Unit, onOpenContext: () -> Unit, onOpenAgent: () -> Unit = {}) {
     val meter = state.context.takeIf { state.isStarted && state.contextDisplay != ContextDisplay.MENU }
     val colors = MaterialTheme.colorScheme
     val model = state.modelName?.let(ModelDisplayName::short) ?: stringResource(R.string.chat_change_model)
@@ -160,7 +162,7 @@ private fun HeaderSubtitle(state: ChatUiState, onPickModel: () -> Unit, onOpenCo
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .clip(CircleShape)
-                    .clickable(onClick = onPickModel)
+                    .clickable(onClick = onOpenAgent)
                     .padding(horizontal = TAP_PADDING_H, vertical = TAP_PADDING_V),
             )
         } else {
@@ -239,9 +241,9 @@ private fun HeaderAvatar(state: ChatUiState, actions: ChatMenuActions) {
 }
 
 @Composable
-internal fun Modifier.renameOnLongPress(rename: () -> Unit): Modifier = this
+internal fun Modifier.renameOnLongPress(rename: () -> Unit, onClick: () -> Unit = {}): Modifier = this
     .clip(MaterialTheme.shapes.small)
-    .combinedClickable(onLongClickLabel = stringResource(R.string.home_rename), onLongClick = rename, onClick = {})
+    .combinedClickable(onLongClickLabel = stringResource(R.string.home_rename), onLongClick = rename, onClick = onClick)
 
 @Composable
 private fun HeaderCircle(onClick: () -> Unit, content: @Composable () -> Unit) {
@@ -256,19 +258,8 @@ private fun HeaderCircle(onClick: () -> Unit, content: @Composable () -> Unit) {
 }
 
 private fun Modifier.headerFade(color: Color): Modifier = drawBehind {
-    val total = size.height + FADE_HEIGHT.toPx()
-    drawRect(
-        brush = Brush.verticalGradient(
-            colorStops = arrayOf(
-                0f to color.copy(alpha = TOP_ALPHA),
-                size.height / total to color.copy(alpha = BAND_ALPHA),
-                1f to color.copy(alpha = 0f),
-            ),
-            startY = 0f,
-            endY = total,
-        ),
-        size = Size(size.width, total),
-    )
+    // Aris: header opaco dentro da própria altura — conversa atrás não vaza por trás do título.
+    drawRect(color = color, size = size)
 }
 
 private val COMPACT_HEADER_HEIGHT = 60.dp

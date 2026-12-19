@@ -43,6 +43,7 @@ class SettingsRepository(
     private val providersCache = LastDecoded<List<ProviderProfile>>()
     private val toolsCache = LastDecoded<ToolSettings>()
     private val voiceCache = LastDecoded<VoiceSettings>()
+    private val virtualComputerCache = LastDecoded<VirtualComputerSettings>()
 
     val settings: Flow<AppSettings> = store.data
         .map(::toAppSettings)
@@ -129,6 +130,11 @@ class SettingsRepository(
         prefs[Keys.INTERFACE] = json.encodeToString(InterfaceSettings.serializer(), transform(current))
     }
 
+    suspend fun updateVirtualComputer(transform: (VirtualComputerSettings) -> VirtualComputerSettings) = store.edit { prefs ->
+        val updated = transform(decodeVirtualComputer(prefs[Keys.VIRTUAL_COMPUTER_ENCRYPTED]))
+        prefs[Keys.VIRTUAL_COMPUTER_ENCRYPTED] = cipher.encrypt(json.encodeToString(VirtualComputerSettings.serializer(), updated))
+    }
+
     suspend fun updateVoice(transform: (VoiceSettings) -> VoiceSettings) = store.edit { prefs ->
         val updated = transform(decodeVoice(prefs))
         prefs[Keys.VOICE_ENCRYPTED] = cipher.encrypt(json.encodeToString(VoiceSettings.serializer(), updated))
@@ -183,6 +189,7 @@ class SettingsRepository(
             notifications = decodeOrDefault(prefs[Keys.NOTIFICATIONS], NotificationSettings.serializer(), NotificationSettings()),
             assistant = decodeOrDefault(prefs[Keys.ASSISTANT], AssistantSettings.serializer(), AssistantSettings()),
             mode = decodeOrDefault(prefs[Keys.MODE], ModeSettings.serializer(), ModeSettings()),
+            virtualComputer = decodeVirtualComputer(prefs[Keys.VIRTUAL_COMPUTER_ENCRYPTED]),
         )
     }
 
@@ -237,6 +244,16 @@ class SettingsRepository(
         }
     }
 
+    private fun decodeVirtualComputer(encrypted: String?): VirtualComputerSettings {
+        if (encrypted == null) return VirtualComputerSettings()
+        return try {
+            virtualComputerCache.of(encrypted) { decodeOrDefault(cipher.decrypt(it), VirtualComputerSettings.serializer(), VirtualComputerSettings()) }
+        } catch (e: GeneralSecurityException) {
+            Log.e(TAG, "Virtual computer settings could not be decrypted, using defaults", e)
+            VirtualComputerSettings()
+        }
+    }
+
     private fun decodeAgents(prefs: Preferences): AgentSettings {
         val stored = prefs[Keys.AGENTS]
         if (stored != null) return decodeOrDefault(stored, AgentSettings.serializer(), AgentSettings()).takeIf { it.agents.isNotEmpty() } ?: AgentSettings()
@@ -282,6 +299,7 @@ class SettingsRepository(
         val NOTIFICATIONS = stringPreferencesKey("notifications")
         val ASSISTANT = stringPreferencesKey("assistant")
         val MODE = stringPreferencesKey("mode")
+        val VIRTUAL_COMPUTER_ENCRYPTED = stringPreferencesKey("virtual_computer_encrypted")
     }
 
     private class LastDecoded<T> {

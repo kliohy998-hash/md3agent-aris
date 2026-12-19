@@ -55,6 +55,7 @@ import dev.huecoder.md3agent.feature.settings.NotificationSettingsScreen
 import dev.huecoder.md3agent.feature.settings.ProviderEditorScreen
 import dev.huecoder.md3agent.feature.settings.SettingsDestinations
 import dev.huecoder.md3agent.feature.settings.ToolSettingsScreen
+import dev.huecoder.md3agent.feature.settings.VirtualComputerScreen
 import dev.huecoder.md3agent.feature.settings.McpServerEditorScreen
 import dev.huecoder.md3agent.feature.settings.McpServersScreen
 import dev.huecoder.md3agent.feature.settings.VoiceProviderEditorScreen
@@ -119,6 +120,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
                 onOpenMessage = { chatId, messageId -> navController.navigate(ChatRoute(chatId, focusMessageId = messageId)) },
                 onOpenFolder = { root -> navController.navigate(FolderRoute(root.name)) },
                 onOpenMedia = { navController.navigate(MediaRoute) },
+                onOpenVirtualComputer = { navController.navigate(VirtualComputerRoute(it)) },
                 onOpenCollection = { filter ->
                     when (filter) {
                         is ChatFilter.Folder -> navController.navigate(ChatCollectionRoute(CollectionKind.FOLDER, filter.id))
@@ -173,7 +175,12 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
                 onBack = navController::popBackStack,
                 onOpenChat = { navController.navigate(ChatRoute(it)) },
                 onOpenFolder = { navController.navigate(it.toRoute()) },
+                onOpenVirtualComputer = { navController.navigate(VirtualComputerRoute(it)) },
+                onEditAgent = { navController.navigate(AgentEditorRoute(it)) },
             )
+        }
+        screen<VirtualComputerRoute>(backMotion) { entry ->
+            VirtualComputerScreen(agentId = entry.toRoute<VirtualComputerRoute>().agentId, onBack = navController::popBackStack)
         }
         screen<ProviderEditorRoute>(backMotion) { entry ->
             ProviderEditorScreen(providerId = entry.toRoute<ProviderEditorRoute>().providerId, onDone = navController::popBackStack)

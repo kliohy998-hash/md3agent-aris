@@ -14,6 +14,7 @@ import dev.huecoder.md3agent.data.files.ViewableFile
 import dev.huecoder.md3agent.data.settings.ModelSelection
 import dev.huecoder.md3agent.data.settings.SettingsRepository
 import dev.huecoder.md3agent.data.settings.SwipeAction
+import dev.huecoder.md3agent.data.settings.VirtualComputerSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -73,6 +74,7 @@ data class HomeUiState(
     val activity: Map<String, ChatActivity> = emptyMap(),
     val agents: AgentSettings = AgentSettings(),
     val defaultSelection: ModelSelection? = null,
+    val virtualComputer: VirtualComputerSettings = VirtualComputerSettings(),
 ) {
     val isSelecting: Boolean get() = selection.isNotEmpty()
     val visibleIds: List<String> get() = groups.flatMap { group -> group.chats.map { it.id } }
@@ -133,6 +135,7 @@ class HomeViewModel(
             activity = activity,
             agents = current.agents,
             defaultSelection = current.activeSelection,
+            virtualComputer = current.virtualComputer,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())
 
