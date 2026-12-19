@@ -392,7 +392,7 @@ class VirtualComputerClient(
             }
         }
         is JsonArray -> {
-            val decoded = element.mapNotNull { (it as? JsonPrimitive)?.intOrNull()?.toByte() }.toByteArray()
+            val decoded = element.mapNotNull { (it as? JsonPrimitive)?.intOrNull?.toByte() }.toByteArray()
             decoded.decodeUtf8()
         }
         else -> ""
