@@ -3,6 +3,7 @@ package dev.huecoder.md3agent.feature.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -13,7 +14,11 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -27,6 +32,7 @@ import dev.huecoder.md3agent.App
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.ui.avatar.AgentLook
 import dev.huecoder.md3agent.ui.components.AgentAvatar
+import dev.huecoder.md3agent.ui.components.SearchField
 import dev.huecoder.md3agent.ui.components.SettingsScaffold
 import dev.huecoder.md3agent.ui.components.ShapeBadge
 import dev.huecoder.md3agent.ui.components.appViewModel
@@ -39,10 +45,12 @@ fun AgentsScreen(onBack: () -> Unit, onEditAgent: (agentId: String?) -> Unit) {
     val repository = (LocalContext.current.applicationContext as App).container.settings
     val scope = rememberCoroutineScope()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    var query by rememberSaveable { mutableStateOf("") }
 
     SettingsScaffold(title = stringResource(R.string.settings_agent), onBack = onBack) { padding ->
         val agents = settings?.agents ?: return@SettingsScaffold
-        val count = agents.agents.size + 1
+        val visible = agents.agents.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
+        val count = visible.size + 1
         val useForNewChats = stringResource(R.string.agents_use_for_new_chats)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -57,7 +65,25 @@ fun AgentsScreen(onBack: () -> Unit, onEditAgent: (agentId: String?) -> Unit) {
                     modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
                 )
             }
-            itemsIndexed(agents.agents, key = { _, agent -> agent.id }) { index, agent ->
+            item(key = "agent-search") {
+                SearchField(
+                    query = query,
+                    onQueryChange = { query = it },
+                    placeholder = stringResource(R.string.aris_agents_search_hint),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                )
+            }
+            if (visible.isEmpty()) {
+                item(key = "agents-empty") {
+                    Text(
+                        stringResource(R.string.aris_agents_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                    )
+                }
+            }
+            itemsIndexed(visible, key = { _, agent -> agent.id }) { index, agent ->
                 val isActive = agent.id == agents.active.id
                 SegmentedListItem(
                     onClick = { onEditAgent(agent.id) },

@@ -38,6 +38,7 @@ import dev.huecoder.md3agent.data.files.LibraryRoot
 import dev.huecoder.md3agent.feature.files.FilesScreen
 import dev.huecoder.md3agent.App
 import dev.huecoder.md3agent.feature.home.HomeScreen
+import dev.huecoder.md3agent.feature.team.TeamScreen
 import dev.huecoder.md3agent.feature.settings.SettingsDestinations
 import dev.huecoder.md3agent.feature.settings.SettingsScreen
 import dev.huecoder.md3agent.ui.components.appViewModel
@@ -130,6 +131,13 @@ fun MainScreen(
                             onOpenMessage = onOpenMessage,
                             onOpenSettings = { open(MainTab.SETTINGS) },
                             onOpenDrawer = { scope.launch { drawerState.open() } },
+                            onEditAgent = settingsDestinations.editAgent,
+                            onOpenMemory = settingsDestinations.memory,
+                            onOpenReminders = settingsDestinations.reminders,
+                        )
+                        MainTab.TEAM -> TeamScreen(
+                            onOpenChat = onOpenChat,
+                            onOpenAgents = settingsDestinations.agent,
                         )
                         MainTab.FILES -> FilesScreen(onOpenFolder = onOpenFolder, onOpenMedia = onOpenMedia)
                         MainTab.SETTINGS -> SettingsScreen(destinations = settingsDestinations)

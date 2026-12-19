@@ -27,12 +27,14 @@ import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Edit_square
 import com.composables.icons.materialsymbols.rounded.Folder_open
 import com.composables.icons.materialsymbols.rounded.Forum
+import com.composables.icons.materialsymbols.rounded.Groups
 import com.composables.icons.materialsymbols.rounded.Settings
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.ui.theme.LayoutMotion
 
 enum class MainTab(@StringRes val label: Int, val icon: ImageVector) {
-    CHATS(R.string.home_title, MaterialSymbols.Rounded.Forum),
+    CHATS(R.string.aris_agents_title, MaterialSymbols.Rounded.Forum),
+    TEAM(R.string.aris_team_title, MaterialSymbols.Rounded.Groups),
     FILES(R.string.files_title, MaterialSymbols.Rounded.Folder_open),
     SETTINGS(R.string.settings_title, MaterialSymbols.Rounded.Settings),
 }

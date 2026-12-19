@@ -35,7 +35,6 @@ import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Chevron_right
 import dev.huecoder.md3agent.feature.mode.titleRes
 import dev.huecoder.md3agent.App
-import dev.huecoder.md3agent.BuildConfig
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.feature.main.MainNavBarClearance
 import dev.huecoder.md3agent.feature.main.MainTab
@@ -60,7 +59,6 @@ data class SettingsDestinations(
     val models: () -> Unit,
     val appearance: () -> Unit,
     val chat: () -> Unit,
-    val about: () -> Unit,
     val agent: () -> Unit,
     val memory: () -> Unit,
     val network: () -> Unit,
@@ -97,7 +95,6 @@ data class SettingsDestinations(
         SettingsPage.NOTIFICATIONS -> notifications()
         SettingsPage.REMINDERS -> reminders()
         SettingsPage.NETWORK -> network()
-        SettingsPage.ABOUT -> about()
     }
 }
 
@@ -196,7 +193,6 @@ private fun pageSummary(page: SettingsPage, settings: AppSettings, registry: Too
     SettingsPage.NOTIFICATIONS -> null
     SettingsPage.REMINDERS -> remindersSummary(reminderCount)
     SettingsPage.NETWORK -> networkSummary(settings)
-    SettingsPage.ABOUT -> stringResource(R.string.settings_about_summary, BuildConfig.VERSION_NAME)
 }
 
 @Composable

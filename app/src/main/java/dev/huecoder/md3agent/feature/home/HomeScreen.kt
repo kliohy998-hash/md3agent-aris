@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.material3.SnackbarDuration
@@ -58,12 +59,16 @@ fun HomeScreen(
     collection: ChatFilter? = null,
     onBack: () -> Unit = {},
     onOpenDrawer: () -> Unit = {},
+    onEditAgent: (String?) -> Unit = {},
+    onOpenMemory: () -> Unit = {},
+    onOpenReminders: () -> Unit = {},
 ) {
     val viewModel = appViewModel { HomeViewModel(it.chats, it.settings, it.conversations, collection ?: ChatFilter.All) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     var pickingModel by remember { mutableStateOf(false) }
     val topBarScroll = TopAppBarDefaults.pinnedScrollBehavior()
     var dialog by remember { mutableStateOf<HomeDialog?>(null) }
+    var selectedAgentId by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val context = LocalContext.current
@@ -71,7 +76,9 @@ fun HomeScreen(
         if (uri != null) viewModel.import { context.contentResolver.openInputStream(uri) }
     }
 
-    BackHandler(enabled = state.isSelecting, onBack = viewModel::clearSelection)
+    BackHandler(enabled = state.isSelecting || (collection == null && selectedAgentId != null)) {
+        if (state.isSelecting) viewModel.clearSelection() else selectedAgentId = null
+    }
     LaunchedEffect(viewModel) {
         viewModel.notices.collectLatest { notice ->
             val count = notice.chatIds.size
@@ -97,7 +104,9 @@ fun HomeScreen(
                         collection is ChatFilter.Folder -> state.folders.firstOrNull { it.id == collection.id }?.name.orEmpty()
                         collection == ChatFilter.Archive -> stringResource(R.string.home_archive)
                         collection == ChatFilter.Trash -> stringResource(R.string.home_trash)
-                        else -> stringResource(R.string.home_title)
+                        collection == null && selectedAgentId != null ->
+                            state.agents.find(selectedAgentId)?.name ?: stringResource(R.string.aris_agents_title)
+                        else -> stringResource(R.string.aris_agents_title)
                     }
                     Text(title, maxLines = 1)
                 },
@@ -105,6 +114,7 @@ fun HomeScreen(
                     when {
                         state.isSelecting -> BarAction(MaterialSymbols.Rounded.Close, R.string.home_selection_close, viewModel::clearSelection)
                         collection != null -> BackButton(onBack)
+                        collection == null && selectedAgentId != null -> BackButton { selectedAgentId = null }
                         else -> BarAction(MaterialSymbols.Rounded.Menu, R.string.home_menu, onOpenDrawer)
                     }
                 },
@@ -144,6 +154,56 @@ fun HomeScreen(
             when {
                 !state.isLoaded -> Unit
                 !state.hasProvider -> SetupPrompt(onOpenSettings, Modifier.padding(padding))
+                collection == null -> {
+                    val allEntries = state.groups.flatMap { it.chats }
+                    val counts = allEntries.groupBy { state.agents.forChat(it.chat.agentId).id }.mapValues { it.value.size }
+                    val agentId = selectedAgentId?.takeIf { state.agents.find(it) != null }
+                    if (agentId == null) {
+                        AgentsList(
+                            state = state,
+                            counts = counts,
+                            contentPadding = padding,
+                            onOpenAgent = { selectedAgentId = it },
+                            onNewAgent = { onEditAgent(null) },
+                        )
+                    } else {
+                        val agent = state.agents.find(agentId) ?: state.agents.active
+                        val mine = allEntries.filter { state.agents.forChat(it.chat.agentId).id == agent.id }
+                        val latest = mine.maxByOrNull { it.sortedAt }
+                        val groups = state.groups
+                            .map { group -> group.copy(chats = group.chats.filter { state.agents.forChat(it.chat.agentId).id == agent.id }) }
+                            .filter { it.chats.isNotEmpty() }
+                        AgentDetail(
+                            agent = agent,
+                            isActive = agent.id == state.agents.active.id,
+                            groups = groups,
+                            activity = state.activity,
+                            agents = state.agents,
+                            selection = state.selection,
+                            swipes = RowSwipes(
+                                right = RowAction.resolve(state.swipeRight, state.filter, isRight = true),
+                                left = RowAction.resolve(state.swipeLeft, state.filter, isRight = false),
+                            ),
+                            contentPadding = padding,
+                            hasLatest = latest != null,
+                            onNewChat = {
+                                viewModel.selectDefaultAgent(agent.id)
+                                onOpenChat(null)
+                            },
+                            onContinue = { latest?.let { onOpenChat(it.id) } },
+                            onEdit = { onEditAgent(agent.id) },
+                            onMemory = onOpenMemory,
+                            onReminders = onOpenReminders,
+                            onClick = { id ->
+                                if (state.isSelecting) viewModel.toggleSelection(id) else onOpenChat(id)
+                            },
+                            onLongClick = viewModel::toggleSelection,
+                            onAction = { action, id -> dialog = viewModel.perform(action, setOf(id)) },
+                            onSelectRange = viewModel::selectRange,
+                            onRangeEnd = viewModel::endRange,
+                        )
+                    }
+                }
                 !state.hasChats -> EmptyChats(Modifier.padding(padding))
                 else -> ChatList(
                     groups = state.groups,

@@ -297,6 +297,7 @@ fun ChatScreen(
                             onOpenContext = { showingContext = true },
                             onRename = viewModel::rename,
                             onDelete = { if (state.incognito) onBack() else { viewModel.delete(); onBack() } },
+                            onClearConversation = { if (!state.incognito) viewModel.clearConversation() },
                             onLookChange = viewModel::setLook,
                             modifier = barModifier,
                             onToggleIncognito = { incognito = !incognito }.takeIf { chatId == null && !state.isStarted },

@@ -10,7 +10,6 @@ import com.composables.icons.materialsymbols.rounded.Extension
 import com.composables.icons.materialsymbols.rounded.Face
 import com.composables.icons.materialsymbols.rounded.Handyman
 import com.composables.icons.materialsymbols.rounded.Hub
-import com.composables.icons.materialsymbols.rounded.Info
 import com.composables.icons.materialsymbols.rounded.Menu_book
 import com.composables.icons.materialsymbols.rounded.Mic
 import com.composables.icons.materialsymbols.rounded.Monitoring
@@ -57,7 +56,6 @@ enum class SettingsPage(
     REMINDERS(MaterialSymbols.Rounded.Notifications_active, R.string.settings_reminders, SettingsSection.SYSTEM),
     NETWORK(MaterialSymbols.Rounded.Dns, R.string.settings_network, SettingsSection.APP),
     BACKUP(MaterialSymbols.Rounded.Settings_backup_restore, R.string.settings_backup, SettingsSection.APP),
-    ABOUT(MaterialSymbols.Rounded.Info, R.string.settings_about, SettingsSection.APP),
     ;
 
     fun isAvailable(mode: ModeSettings): Boolean = isAvailable.invoke(mode)

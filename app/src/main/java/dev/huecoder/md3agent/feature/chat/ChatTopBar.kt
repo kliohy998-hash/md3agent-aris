@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -17,6 +18,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -32,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
 import com.composables.icons.materialsymbols.rounded.Delete
+import com.composables.icons.materialsymbols.rounded.Delete_sweep
 import com.composables.icons.materialsymbols.rounded.Edit
 import com.composables.icons.materialsymbols.rounded.More_vert
 import com.composables.icons.materialsymbols.rounded.Palette
@@ -50,7 +53,7 @@ import dev.huecoder.md3agent.ui.components.GhostIcon
 import dev.huecoder.md3agent.ui.components.ModelChip
 import dev.huecoder.md3agent.ui.haptics.clickHaptics
 
-private enum class ChatDialog { RENAME, DELETE, LOOK }
+private enum class ChatDialog { RENAME, DELETE, LOOK, CLEAR }
 
 class ChatMenuActions(
     val pickModel: () -> Unit,
@@ -59,6 +62,7 @@ class ChatMenuActions(
     val look: () -> Unit,
     val delete: () -> Unit,
     val toggleIncognito: (() -> Unit)? = null,
+    val clearConversation: () -> Unit = {},
 ) {
     companion object {
         val None = ChatMenuActions({}, {}, {}, {}, {})
@@ -74,6 +78,7 @@ fun ChatTopBar(
     onOpenContext: () -> Unit,
     onRename: (String) -> Unit,
     onDelete: () -> Unit,
+    onClearConversation: () -> Unit = {},
     onLookChange: (ChatLook) -> Unit,
     modifier: Modifier = Modifier,
     onToggleIncognito: (() -> Unit)? = null,
@@ -85,6 +90,7 @@ fun ChatTopBar(
         rename = { dialog = ChatDialog.RENAME },
         look = { dialog = ChatDialog.LOOK },
         delete = { dialog = ChatDialog.DELETE },
+        clearConversation = { dialog = ChatDialog.CLEAR },
         toggleIncognito = onToggleIncognito,
     )
     when (state.header) {
@@ -109,6 +115,21 @@ fun ChatTopBar(
         )
         ChatDialog.LOOK -> ChatLookSheet(state.look, onChange = onLookChange, onDismiss = { dialog = null })
         ChatDialog.DELETE -> DeleteChatsDialog(count = 1, onConfirm = { dialog = null; onDelete() }, onDismiss = { dialog = null })
+        ChatDialog.CLEAR -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            title = { Text(stringResource(R.string.aris_clear_conversation_title)) },
+            text = { Text(stringResource(R.string.aris_clear_conversation_body)) },
+            confirmButton = {
+                TextButton(onClick = { dialog = null; onClearConversation() }) {
+                    Text(stringResource(R.string.aris_clear_confirm), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { dialog = null }) {
+                    Text(stringResource(R.string.home_delete_chat_cancel))
+                }
+            },
+        )
         null -> Unit
     }
 }
@@ -233,6 +254,11 @@ internal fun ColumnScope.ChatMenuItems(state: ChatUiState, actions: ChatMenuActi
         text = { Text(stringResource(R.string.chat_look_title)) },
         leadingIcon = { Icon(MaterialSymbols.Rounded.Palette, contentDescription = null) },
         onClick = { dismiss(); actions.look() },
+    )
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.aris_clear_conversation)) },
+        leadingIcon = { Icon(MaterialSymbols.Rounded.Delete_sweep, contentDescription = null) },
+        onClick = { dismiss(); actions.clearConversation() },
     )
     DropdownMenuItem(
         text = { Text(stringResource(R.string.home_delete_chat), color = MaterialTheme.colorScheme.error) },

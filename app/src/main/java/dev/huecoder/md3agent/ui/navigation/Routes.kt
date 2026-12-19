@@ -55,12 +55,6 @@ data object ChatSettingsRoute
 data object ModelsRoute
 
 @Serializable
-data object AboutRoute
-
-@Serializable
-data object PlaygroundRoute
-
-@Serializable
 data object VoiceSettingsRoute
 
 @Serializable

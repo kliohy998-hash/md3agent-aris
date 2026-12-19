@@ -38,8 +38,6 @@ import dev.huecoder.md3agent.data.files.LibraryLocation
 import dev.huecoder.md3agent.data.files.LibraryRoot
 import dev.huecoder.md3agent.feature.files.FolderScreen
 import dev.huecoder.md3agent.feature.files.MediaScreen
-import dev.huecoder.md3agent.feature.playground.PlaygroundScreen
-import dev.huecoder.md3agent.feature.settings.AboutScreen
 import dev.huecoder.md3agent.feature.settings.AppearanceScreen
 import dev.huecoder.md3agent.feature.settings.ChatSettingsScreen
 import dev.huecoder.md3agent.feature.settings.ModelsScreen
@@ -132,7 +130,6 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
                     models = { navController.navigate(ModelsRoute) },
                     appearance = { navController.navigate(AppearanceRoute) },
                     chat = { navController.navigate(ChatSettingsRoute) },
-                    about = { navController.navigate(AboutRoute) },
                     agent = { navController.navigate(AgentsRoute) },
                     memory = { navController.navigate(MemorySettingsRoute) },
                     network = { navController.navigate(NetworkSettingsRoute) },
@@ -255,13 +252,6 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
         }
         screen<AppearanceRoute>(backMotion) { AppearanceScreen(onBack = navController::popBackStack) }
         screen<ChatSettingsRoute>(backMotion) { ChatSettingsScreen(onBack = navController::popBackStack) }
-        screen<AboutRoute>(backMotion) {
-            AboutScreen(
-                onBack = navController::popBackStack,
-                onSecret = { navController.navigate(PlaygroundRoute) },
-            )
-        }
-        screen<PlaygroundRoute>(backMotion) { PlaygroundScreen() }
         screen<MediaRoute>(backMotion) { MediaScreen(onBack = navController::popBackStack) }
         screen<FolderRoute>(backMotion) { entry ->
             val route = entry.toRoute<FolderRoute>()

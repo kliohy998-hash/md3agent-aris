@@ -193,6 +193,15 @@ class ChatRepository(
         releaseUnused(dropped.flatMap { Attachment.decode(it.attachmentsJson) })
     }
 
+    suspend fun clearConversation(chatId: String) {
+        val dropped = messageDao.all(chatId)
+        if (dropped.isNotEmpty()) messageDao.deleteAll(dropped.map { it.id })
+        chatDao.rewind(chatId, null, clock())
+        forgetChanges(chatId)
+        drafts.forget(chatId)
+        releaseUnused(dropped.flatMap { Attachment.decode(it.attachmentsJson) })
+    }
+
     suspend fun rename(chatId: String, title: String) = chatDao.rename(chatId, title)
 
     suspend fun renameByUser(chatId: String, title: String) = chatDao.renameByUser(chatId, title.trim())

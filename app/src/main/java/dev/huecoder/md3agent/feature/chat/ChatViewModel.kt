@@ -368,6 +368,17 @@ class ChatViewModel(
         appScope.launch { chats.trash(setOf(id)) }
     }
 
+    fun clearConversation() {
+        if (incognito) return
+        val id = chatId.value ?: return
+        runner.cancel(id)
+        draftText = ""
+        appScope.launch {
+            chats.clearConversation(id)
+            chats.saveDraft(id, "", emptyList())
+        }
+    }
+
     fun selectModel(selection: ModelSelection) {
         val id = chatId.value
         if (id == null) pendingSelection.value = selection else viewModelScope.launch { chats.setModel(id, selection) }
