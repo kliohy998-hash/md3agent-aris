@@ -94,7 +94,7 @@ fun AgentsList(
             val isActive = agent.id == state.agents.active.id
             val parts = buildList {
                 if (isActive) add(stringResource(R.string.aris_agent_active))
-                add(pluralStringResource(R.plurals.aris_agent_chats, count, count))
+                add(stringResource(if (count > 0) R.string.aris_tap_to_chat else R.string.aris_tap_to_start))
             }
             SegmentedListItem(
                 onClick = { onOpenAgent(agent.id) },
@@ -122,92 +122,4 @@ fun AgentsList(
             ) { Text(stringResource(R.string.agents_add), style = MaterialTheme.typography.titleMediumEmphasized) }
         }
     }
-}
-
-@Composable
-fun AgentDetail(
-    agent: AgentProfile,
-    isActive: Boolean,
-    groups: List<ChatGroup>,
-    activity: Map<String, ChatActivity>,
-    agents: AgentSettings,
-    selection: Set<String>,
-    swipes: RowSwipes,
-    contentPadding: PaddingValues,
-    hasLatest: Boolean,
-    onNewChat: () -> Unit,
-    onContinue: () -> Unit,
-    onEdit: () -> Unit,
-    onMemory: () -> Unit,
-    onReminders: () -> Unit,
-    onClick: (String) -> Unit,
-    onLongClick: (String) -> Unit,
-    onAction: (RowAction, String) -> Unit,
-    onSelectRange: (anchor: String, current: String) -> Unit,
-    onRangeEnd: () -> Unit,
-) {
-    var query by rememberSaveable(agent.id) { mutableStateOf("") }
-    val shown = if (query.isBlank()) {
-        groups
-    } else {
-        groups
-            .map { group ->
-                group.copy(
-                    chats = group.chats.filter { entry ->
-                        entry.chat.title.contains(query, ignoreCase = true) ||
-                            entry.chat.lastMessage?.contains(query, ignoreCase = true) == true
-                    },
-                )
-            }
-            .filter { it.chats.isNotEmpty() }
-    }
-    ChatList(
-        groups = shown,
-        activity = activity,
-        agents = agents,
-        selection = selection,
-        swipes = swipes,
-        emptyText = R.string.aris_agent_empty_chats,
-        contentPadding = contentPadding,
-        onClick = onClick,
-        onLongClick = onLongClick,
-        onAction = onAction,
-        onSelectRange = onSelectRange,
-        onRangeEnd = onRangeEnd,
-        header = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AgentAvatar(isWorking = false, size = 40.dp, look = AgentLook.of(agent))
-                    Column {
-                        Text(agent.name, style = MaterialTheme.typography.titleLargeEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (isActive) {
-                            Text(
-                                stringResource(R.string.aris_agent_active),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
-                }
-                Button(onClick = onNewChat, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.aris_agent_new_chat))
-                }
-                OutlinedButton(onClick = onContinue, enabled = hasLatest, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.aris_agent_continue))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onEdit, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.aris_agent_edit), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    TextButton(onClick = onMemory, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.aris_agent_memory), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    TextButton(onClick = onReminders, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.aris_agent_reminders), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                SearchField(query, { query = it }, stringResource(R.string.aris_agent_filter_hint))
-            }
-        },
-    )
 }

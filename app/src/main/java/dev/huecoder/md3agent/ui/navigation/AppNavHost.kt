@@ -115,6 +115,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
                 request = homeRequest,
                 onRequestHandled = { homeRequest = null },
                 onOpenChat = { navController.navigate(ChatRoute(it)) },
+                onOpenAgentChat = { agentId, chatId -> navController.navigate(ChatRoute(chatId, agentId = agentId)) },
                 onOpenMessage = { chatId, messageId -> navController.navigate(ChatRoute(chatId, focusMessageId = messageId)) },
                 onOpenFolder = { root -> navController.navigate(FolderRoute(root.name)) },
                 onOpenMedia = { navController.navigate(MediaRoute) },
@@ -168,6 +169,7 @@ private fun AppNavGraph(start: Any, chatToOpen: String?, onChatOpened: () -> Uni
             ChatScreen(
                 chatId = route.chatId,
                 focusMessageId = route.focusMessageId,
+                agentId = route.agentId,
                 onBack = navController::popBackStack,
                 onOpenChat = { navController.navigate(ChatRoute(it)) },
                 onOpenFolder = { navController.navigate(it.toRoute()) },

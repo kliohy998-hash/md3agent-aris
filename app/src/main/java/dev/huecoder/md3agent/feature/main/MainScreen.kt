@@ -38,7 +38,7 @@ import dev.huecoder.md3agent.data.files.LibraryRoot
 import dev.huecoder.md3agent.feature.files.FilesScreen
 import dev.huecoder.md3agent.App
 import dev.huecoder.md3agent.feature.home.HomeScreen
-import dev.huecoder.md3agent.feature.team.TeamScreen
+import dev.huecoder.md3agent.feature.group.GroupScreen
 import dev.huecoder.md3agent.feature.settings.SettingsDestinations
 import dev.huecoder.md3agent.feature.settings.SettingsScreen
 import dev.huecoder.md3agent.ui.components.appViewModel
@@ -56,6 +56,7 @@ fun MainScreen(
     request: LaunchTarget?,
     onRequestHandled: () -> Unit,
     onOpenChat: (chatId: String?) -> Unit,
+    onOpenAgentChat: (agentId: String, chatId: String?) -> Unit,
     onOpenMessage: (chatId: String, messageId: String) -> Unit,
     onOpenFolder: (LibraryRoot) -> Unit,
     onOpenMedia: () -> Unit,
@@ -63,8 +64,6 @@ fun MainScreen(
     settingsDestinations: SettingsDestinations,
 ) {
     val container = (LocalContext.current.applicationContext as App).container
-    val hasProvider by remember(container) { container.settings.settings.map { it.providers.isNotEmpty() } }
-        .collectAsStateWithLifecycle(initialValue = true)
     val pager = rememberPagerState { MainTab.entries.size }
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
@@ -87,7 +86,7 @@ fun MainScreen(
 
     LaunchedEffect(request) {
         when (request ?: return@LaunchedEffect) {
-            LaunchTarget.NEW_CHAT -> if (hasProvider) onOpenChat(null) else open(MainTab.SETTINGS)
+            LaunchTarget.NEW_CHAT -> open(MainTab.CHATS)
             LaunchTarget.FILES -> open(MainTab.FILES)
             LaunchTarget.SETTINGS -> open(MainTab.SETTINGS)
         }
@@ -128,6 +127,7 @@ fun MainScreen(
                     when (MainTab.entries[page]) {
                         MainTab.CHATS -> HomeScreen(
                             onOpenChat = onOpenChat,
+                            onOpenAgentChat = onOpenAgentChat,
                             onOpenMessage = onOpenMessage,
                             onOpenSettings = { open(MainTab.SETTINGS) },
                             onOpenDrawer = { scope.launch { drawerState.open() } },
@@ -135,8 +135,7 @@ fun MainScreen(
                             onOpenMemory = settingsDestinations.memory,
                             onOpenReminders = settingsDestinations.reminders,
                         )
-                        MainTab.TEAM -> TeamScreen(
-                            onOpenChat = onOpenChat,
+                        MainTab.GROUP -> GroupScreen(
                             onOpenAgents = settingsDestinations.agent,
                         )
                         MainTab.FILES -> FilesScreen(onOpenFolder = onOpenFolder, onOpenMedia = onOpenMedia)
@@ -147,10 +146,6 @@ fun MainScreen(
                     selected = tab,
                     expanded = expanded,
                     onSelect = { target -> if (target == tab) reselects.tryEmit(target) else open(target) },
-                    onNewChat = {
-                        haptics.tap()
-                        if (hasProvider) onOpenChat(null) else open(MainTab.SETTINGS)
-                    },
                     modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 16.dp, bottom = 16.dp),
                 )
             }

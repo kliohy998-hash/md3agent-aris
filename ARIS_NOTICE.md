@@ -68,3 +68,24 @@ Limites honestos desta versão:
   aquela etapa com erro visível após ~180s, mesmo que a resposta venha
   depois na conversa dele.
 - Nada de chave/conta/crédito embutido e nenhuma resposta simulada.
+
+
+## Aris 0.9.9-aris3 (mudanças sobre o aris2)
+
+- Sem aba/tela de conversas separada: a tela principal lista os agentes e
+  tocar num agente abre direto a conversa dele. Cada agente tem uma única
+  conversa salva, sempre reaberta (se o histórico antigo tem mais de uma
+  para o mesmo agente, reabre a mais recente sem apagar as outras).
+  Não há ação de nova conversa nem fork criando outra conversa para o
+  mesmo agente; limpar conversa continua apagando só mensagens da
+  conversa aberta, com confirmação.
+- Removido o **Team** por completo (aba, tela, coordenador, briefing,
+  síntese, arquivos e strings).
+- Nova aba **Chat em grupo**: grupos com 2 ou mais agentes salvos, cada
+  grupo com uma única conversa salva que reabre no mesmo lugar. Ao
+  enviar, a mensagem vai um por vez para a conversa própria de cada
+  agente pelo provedor/modelo daquela conversa (configurado no aparelho),
+  e cada resposta aparece atribuída ao agente, em ordem, sem coordenador
+  nem síntese. Sem provedor/modelo, aparece erro honesto daquele agente
+  e nada é inventado.
+- Versão: `versionCode 17 -> 18`, `versionName 0.9.9-aris2 -> 0.9.9-aris3`.

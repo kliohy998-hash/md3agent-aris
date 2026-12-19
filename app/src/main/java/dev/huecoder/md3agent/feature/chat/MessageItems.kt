@@ -232,9 +232,6 @@ private fun ReplyFooter(
         if (end != null && end.isLatest) {
             ActionIcon(MaterialSymbols.Rounded.Refresh, stringResource(R.string.chat_regenerate), onClick = onRegenerate)
         }
-        if (end != null && onFork != null) {
-            ActionIcon(MaterialSymbols.Rounded.Call_split, stringResource(R.string.chat_fork), onClick = onFork)
-        }
         val shownUsage = reply.usage?.takeIf { showUsage }
         val meta = listOfNotNull(
             replyDuration(reply)?.let(ReplyMetaFormat::duration)?.asString(),

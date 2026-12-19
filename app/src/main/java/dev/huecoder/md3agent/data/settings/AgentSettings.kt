@@ -49,23 +49,33 @@ data class AgentProfile(
 }
 
 @Serializable
-data class TeamProfile(
+enum class GroupMessageKind {
+    USER, AGENT, ERROR,
+}
+
+@Serializable
+data class GroupMessage(
+    val id: String,
+    val kind: GroupMessageKind,
+    val agentId: String? = null,
+    val agentName: String = "",
+    val text: String = "",
+    val createdAt: Long = 0L,
+)
+
+@Serializable
+data class GroupProfile(
     val id: String,
     val name: String,
-    val coordinatorId: String,
-    val memberIds: List<String>,
-    val briefing: String,
-    val lastRunAt: Long = 0L,
-    val lastResult: String = "",
-    val lastErrors: String = "",
-    val lastSynthesisChatId: String = "",
+    val agentIds: List<String>,
+    val messages: List<GroupMessage> = emptyList(),
 )
 
 @Serializable
 data class AgentSettings(
     val agents: List<AgentProfile> = listOf(AgentProfile()),
     val activeAgentId: String = AgentProfile.MAIN_AGENT_ID,
-    val teams: List<TeamProfile> = emptyList(),
+    val groups: List<GroupProfile> = emptyList(),
 ) {
     val active: AgentProfile
         get() = find(activeAgentId) ?: agents.first()
@@ -87,28 +97,23 @@ data class AgentSettings(
         val remaining = agents.filterNot { it.id == id }
         if (remaining.isEmpty()) return this
         val remainingIds = remaining.map { it.id }.toSet()
-        val cleanedTeams = teams.mapNotNull { team ->
-            val members = team.memberIds.filter { it in remainingIds }
-            val coordinator = when {
-                team.coordinatorId in remainingIds && team.coordinatorId != id -> team.coordinatorId
-                else -> members.firstOrNull { it != team.coordinatorId } ?: return@mapNotNull null
-            }
-            val contributors = members.filter { it != coordinator }
-            if (contributors.size < 2) null else team.copy(coordinatorId = coordinator, memberIds = contributors)
+        val cleanedGroups = groups.mapNotNull { group ->
+            val members = group.agentIds.filter { it in remainingIds }
+            if (members.size < 2) null else group.copy(agentIds = members)
         }
         return copy(
             agents = remaining,
             activeAgentId = if (activeAgentId == id) remaining.first().id else activeAgentId,
-            teams = cleanedTeams,
+            groups = cleanedGroups,
         )
     }
 
-    fun upsertTeam(team: TeamProfile): AgentSettings {
-        val index = teams.indexOfFirst { it.id == team.id }
-        return copy(teams = if (index == -1) teams + team else teams.toMutableList().also { it[index] = team })
+    fun upsertGroup(group: GroupProfile): AgentSettings {
+        val index = groups.indexOfFirst { it.id == group.id }
+        return copy(groups = if (index == -1) groups + group else groups.toMutableList().also { it[index] = group })
     }
 
-    fun removeTeam(id: String): AgentSettings = copy(teams = teams.filterNot { it.id == id })
+    fun removeGroup(id: String): AgentSettings = copy(groups = groups.filterNot { it.id == id })
 }
 
 @Serializable

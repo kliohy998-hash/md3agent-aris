@@ -130,6 +130,7 @@ class ChatViewModel(
     private val incognito: Boolean = false,
     private val history: FileHistory? = null,
     private val rollback: ChangeRollback? = null,
+    initialAgentId: String? = null,
 ) : ViewModel() {
     private val chatId = MutableStateFlow(initialChatId)
     private val pendingFocus = MutableStateFlow(focusMessageId)
@@ -140,7 +141,7 @@ class ChatViewModel(
     private val pendingSelection = MutableStateFlow<ModelSelection?>(null)
     private val earlierPages = MutableStateFlow(0)
     private val offerDismissed = MutableStateFlow(false)
-    private val pendingAgentId = MutableStateFlow<String?>(null)
+    private val pendingAgentId = MutableStateFlow(initialAgentId)
 
     val errors: StateFlow<UiText?> = _errors.asStateFlow()
 
@@ -335,8 +336,7 @@ class ChatViewModel(
     }
 
     fun fork(reply: ChatItem.Reply, title: String, onForked: (String) -> Unit) {
-        val id = chatId.value ?: return
-        viewModelScope.launch { chats.fork(id, reply.id, title)?.let { onForked(it.id) } }
+        // Aris: fork desligado — cada agente tem sempre uma única conversa salva.
     }
 
     fun draft(): String = draftText

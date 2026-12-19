@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.composables.icons.materialsymbols.MaterialSymbols
-import com.composables.icons.materialsymbols.rounded.Edit_square
 import com.composables.icons.materialsymbols.rounded.Folder_open
 import com.composables.icons.materialsymbols.rounded.Forum
 import com.composables.icons.materialsymbols.rounded.Groups
@@ -34,7 +33,7 @@ import dev.huecoder.md3agent.ui.theme.LayoutMotion
 
 enum class MainTab(@StringRes val label: Int, val icon: ImageVector) {
     CHATS(R.string.aris_agents_title, MaterialSymbols.Rounded.Forum),
-    TEAM(R.string.aris_team_title, MaterialSymbols.Rounded.Groups),
+    GROUP(R.string.aris_group_title, MaterialSymbols.Rounded.Groups),
     FILES(R.string.files_title, MaterialSymbols.Rounded.Folder_open),
     SETTINGS(R.string.settings_title, MaterialSymbols.Rounded.Settings),
 }
@@ -55,16 +54,11 @@ fun MainNavBar(
     selected: MainTab,
     expanded: Boolean,
     onSelect: (MainTab) -> Unit,
-    onNewChat: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     HorizontalFloatingToolbar(
         expanded = expanded,
-        floatingActionButton = {
-            FloatingToolbarDefaults.VibrantFloatingActionButton(onClick = onNewChat) {
-                Icon(MaterialSymbols.Rounded.Edit_square, contentDescription = stringResource(R.string.home_new_chat))
-            }
-        },
+        floatingActionButton = {},
         colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
         contentPadding = MainNavBarContentPadding,
         modifier = modifier,

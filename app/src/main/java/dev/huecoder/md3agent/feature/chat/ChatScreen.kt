@@ -112,14 +112,15 @@ fun ChatScreen(
     onOpenChat: (String) -> Unit,
     onOpenFolder: (LibraryLocation) -> Unit,
     focusMessageId: String? = null,
+    agentId: String? = null,
 ) {
     var incognito by rememberSaveable { mutableStateOf(false) }
-    val viewModel = appViewModel(key = "chat-$chatId-$incognito") { container ->
+    val viewModel = appViewModel(key = "chat-$chatId-$agentId-$incognito") { container ->
         val space = container.chatSpace(incognito)
         ChatViewModel(
             chatId, focusMessageId, space.chats, space.runner, space.attachments, container.approvals, container.prompts, container.settings,
             container.modelCatalog, container.applicationScope, container::newSpeechSynthesizer, incognito = incognito,
-            history = container.fileHistory, rollback = container.changeRollback,
+            history = container.fileHistory, rollback = container.changeRollback, initialAgentId = agentId,
         )
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -300,7 +301,6 @@ fun ChatScreen(
                             onClearConversation = { if (!state.incognito) viewModel.clearConversation() },
                             onLookChange = viewModel::setLook,
                             modifier = barModifier,
-                            onToggleIncognito = { incognito = !incognito }.takeIf { chatId == null && !state.isStarted },
                         )
                     }
                     Scaffold(
