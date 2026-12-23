@@ -12,6 +12,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
+import dev.huecoder.md3agent.feature.sky.AnimatedSkyBackground
+import androidx.compose.ui.graphics.Color
 import dev.huecoder.md3agent.data.changes.ReplyChanges
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -306,6 +308,7 @@ fun ChatScreen(
         LightboxHost {
             CompositionLocalProvider(LocalReferenceNavigation provides referenceNavigation, LocalQuoteSink provides quoteIntoComposer) {
                 Box(Modifier.fillMaxSize()) {
+                    AnimatedSkyBackground(Modifier.fillMaxSize())
                     val compactHeader = state.header == ChatHeaderStyle.COMPACT
                     val headerClearance = if (compactHeader) compactHeaderHeight() else 0.dp
                     val topBar: @Composable (Modifier) -> Unit = { barModifier ->
@@ -324,6 +327,7 @@ fun ChatScreen(
                         )
                     }
                     Scaffold(
+                        containerColor = Color.Transparent,
                         topBar = { if (!compactHeader) topBar(Modifier) },
                         snackbarHost = { SnackbarHost(snackbarHost) },
                         contentWindowInsets = if (compactHeader) WindowInsets(0) else ScaffoldDefaults.contentWindowInsets,

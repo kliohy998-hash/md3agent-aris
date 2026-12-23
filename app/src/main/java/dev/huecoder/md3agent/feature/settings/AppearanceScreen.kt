@@ -18,6 +18,7 @@ import com.composables.icons.materialsymbols.rounded.Tune
 import com.composables.icons.materialsymbols.rounded.Vibration
 import dev.huecoder.md3agent.R
 import dev.huecoder.md3agent.data.settings.InterfaceSettings
+import dev.huecoder.md3agent.data.settings.SkyWeatherMode
 import dev.huecoder.md3agent.ui.components.DropdownOption
 import dev.huecoder.md3agent.ui.components.SectionHeader
 import dev.huecoder.md3agent.ui.components.SettingsScaffold
@@ -38,6 +39,18 @@ fun AppearanceScreen(onBack: () -> Unit) {
     val autoLabel = stringResource(R.string.appearance_language_auto)
     val languages = remember(autoLabel) {
         listOf(DropdownOption<AppLanguage?>(null, autoLabel)) + AppLanguage.entries.map { DropdownOption<AppLanguage?>(it, it.nativeName) }
+    }
+    val skyAuto = stringResource(R.string.halis_sky_auto)
+    val skyClear = stringResource(R.string.halis_sky_clear)
+    val skyCloudy = stringResource(R.string.halis_sky_cloudy)
+    val skyRain = stringResource(R.string.halis_sky_rain)
+    val skyOptions = remember(skyAuto, skyClear, skyCloudy, skyRain) {
+        listOf(
+            DropdownOption<SkyWeatherMode>(SkyWeatherMode.AUTO, skyAuto),
+            DropdownOption<SkyWeatherMode>(SkyWeatherMode.CLEAR, skyClear),
+            DropdownOption<SkyWeatherMode>(SkyWeatherMode.CLOUDY, skyCloudy),
+            DropdownOption<SkyWeatherMode>(SkyWeatherMode.RAIN, skyRain),
+        )
     }
 
     SettingsScaffold(stringResource(R.string.settings_appearance), onBack) { padding ->
@@ -82,6 +95,21 @@ fun AppearanceScreen(onBack: () -> Unit) {
                     )
                 }
             }
+
+            SectionHeader(stringResource(R.string.halis_sky_section))
+            CardGroup {
+                card { shape ->
+                    MenuCard(
+                        icon = MaterialSymbols.Rounded.Tune,
+                        title = stringResource(R.string.halis_sky_weather),
+                        options = skyOptions,
+                        selected = current.ui.skyWeather,
+                        onSelect = { mode -> viewModel.updateInterface { it.copy(skyWeather = mode) } },
+                        shape = shape,
+                    )
+                }
+            }
+            SectionCaption(stringResource(R.string.halis_sky_summary))
 
             SectionHeader(stringResource(R.string.appearance_section_feedback))
             CardGroup {

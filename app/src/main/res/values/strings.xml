@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Aris</string>
+    <string name="app_name" translatable="false">Halis</string>
     <string name="settings_title">Settings</string>
     <string name="settings_section_assistant">Assistant</string>
     <string name="settings_section_chat">Chat</string>
@@ -706,8 +706,8 @@
     <string name="chat_tool_diagram">Diagram %1$s</string>
     <string name="tools_show_diagram_title">Show a diagram</string>
     <string name="tools_show_diagram_summary">Draws plans and processes as blocks with arrows</string>
-    <string name="phone_control_label">Aris phone control</string>
-    <string name="phone_control_description">Lets the Aris assistant read the screen and tap, type and scroll for you when you ask it to. Every action asks for your approval unless you allow it in the tool settings. Nothing from the screen leaves the phone except what is sent to your chosen model.</string>
+    <string name="phone_control_label">Halis phone control</string>
+    <string name="phone_control_description">Lets the Halis assistant read the screen and tap, type and scroll for you when you ask it to. Every action asks for your approval unless you allow it in the tool settings. Nothing from the screen leaves the phone except what is sent to your chosen model.</string>
     <string name="permission_phone_control">Phone control</string>
     <string name="permission_phone_control_summary">Accessibility service so the assistant can read the screen and tap for you</string>
     <string name="tools_category_phone">Phone control</string>
@@ -1349,4 +1349,11 @@
     <string name="aris_vm_sandbox_none">No virtual computer started yet</string>
     <string name="aris_vm_agent">Agent: %1$s</string>
 
+    <string name="halis_sky_section">Sky and weather</string>
+    <string name="halis_sky_weather">Sky weather</string>
+    <string name="halis_sky_auto">Automatic (by time)</string>
+    <string name="halis_sky_clear">Clear</string>
+    <string name="halis_sky_cloudy">Cloudy</string>
+    <string name="halis_sky_rain">Rain</string>
+    <string name="halis_sky_summary">Automatic follows the time on this phone: dawn, blue day sky, sunset and starry night. Halis does not use location, so it cannot know if it is really raining — choose Rain or Cloudy here to see that sky for real.</string>
 </resources>

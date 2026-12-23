@@ -10,6 +10,7 @@ data class InterfaceSettings(
     val swipeLeft: SwipeAction = SwipeAction.ARCHIVE,
     val lastUpdateCheckAt: Long = 0,
     val dismissedUpdateVersion: String = "",
+    val skyWeather: SkyWeatherMode = SkyWeatherMode.AUTO,
 ) {
     companion object {
         const val DEFAULT_HAPTIC_STRENGTH = 0.85f
@@ -19,3 +20,6 @@ data class InterfaceSettings(
 
 @Serializable
 enum class SwipeAction { NONE, TRASH, ARCHIVE, MOVE }
+
+@Serializable
+enum class SkyWeatherMode { AUTO, CLEAR, CLOUDY, RAIN }

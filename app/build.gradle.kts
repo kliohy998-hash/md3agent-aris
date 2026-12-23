@@ -21,8 +21,8 @@ android {
         applicationId = "dev.huecoder.md3agent"
         minSdk = 29
         targetSdk = 36
-        versionCode = 19
-        versionName = "0.9.9-aris4"
+        versionCode = 20
+        versionName = "1.0.0-halis1"
 
         ndk { abiFilters += "arm64-v8a" }
     }

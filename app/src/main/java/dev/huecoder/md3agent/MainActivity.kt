@@ -7,9 +7,21 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import android.widget.Toast
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.lifecycle.lifecycleScope
+import dev.huecoder.md3agent.data.settings.SkyWeatherMode
 import dev.huecoder.md3agent.feature.main.IncomingShare
+import dev.huecoder.md3agent.feature.sky.LocalSkyWeatherMode
+import dev.huecoder.md3agent.feature.sky.ResolvedSkyWeather
+import dev.huecoder.md3agent.feature.sky.currentMinuteOfDay
+import dev.huecoder.md3agent.feature.sky.phaseForMinuteOfDay
+import dev.huecoder.md3agent.feature.sky.resolveSkyWeather
+import kotlinx.coroutines.delay
 import java.io.IOException
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.huecoder.md3agent.ui.avatar.ProvideAgentLook
@@ -37,7 +49,20 @@ class MainActivity : ComponentActivity() {
         setContent {
             val chatToOpen by pendingChatId.collectAsStateWithLifecycle()
             val target by pendingTarget.collectAsStateWithLifecycle()
-            AssistantTheme {
+            val appContainer = (application as App).container
+            val skySettings by appContainer.settings.settings.collectAsStateWithLifecycle(initialValue = null)
+            var skyMinute by remember { mutableIntStateOf(currentMinuteOfDay()) }
+            LaunchedEffect(Unit) {
+                while (true) {
+                    delay(30_000L)
+                    skyMinute = currentMinuteOfDay()
+                }
+            }
+            val skyMode = skySettings?.ui?.skyWeather ?: SkyWeatherMode.AUTO
+            val skyPhase = phaseForMinuteOfDay(skyMinute)
+            val effectiveDark = isSystemInDarkTheme() || skyPhase.isDark || resolveSkyWeather(skyMode) == ResolvedSkyWeather.RAIN
+            AssistantTheme(darkTheme = effectiveDark) {
+                CompositionLocalProvider(LocalSkyWeatherMode provides skyMode) {
                 ProvideAgentLook {
                     ProvideHaptics {
                         KeyboardGuard()
@@ -48,6 +73,7 @@ class MainActivity : ComponentActivity() {
                             onTargetHandled = { pendingTarget.value = null },
                         )
                     }
+                }
                 }
             }
         }
